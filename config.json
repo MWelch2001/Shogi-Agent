@@ -1,0 +1,11 @@
+{
+    "iterations": 10,
+    "iterations_vs_mcts": 50,
+    "rollout_depth": 10,
+    "positional_gradient": 0,
+    "max_moves": 400,
+    "num_games": 10,
+    "matchups": [
+        {"black": "Tier 2", "white": "Tier 1",  "iterations": 50}
+    ]
+}

@@ -1,0 +1,36 @@
+============================================================
+  SHOGI MCTS BENCHMARK RESULTS
+  Run date     : 2026-04-05 23:31:13
+  Games        : 10 per matchup
+  Max moves    : 400
+  Iterations   : 50
+  Rollout depth: 10
+  Tiebreaker   : material score
+============================================================
+
+  Tier 2 (Black) vs Tier 1 (White)
+------------------------------------------------------------
+  Game   Result  Moves   Material      Time     BMT     WMT  Method
+  ------------------------------------------------------------
+  1      WIN     29      0            36.0s   1.26s   1.21s  checkmate
+  2      WIN     21      0            25.0s   1.22s   1.16s  checkmate
+  3      LOSS    14      0            17.6s   1.28s   1.24s  checkmate
+  4      WIN     23      0            28.2s   1.24s   1.22s  checkmate
+  5      LOSS    14      0            17.2s   1.26s   1.20s  checkmate
+  6      WIN     15      0            18.5s   1.22s   1.25s  checkmate
+  7      LOSS    14      0            17.0s   1.24s   1.18s  checkmate
+  8      WIN     15      0            18.2s   1.24s   1.18s  checkmate
+  9      LOSS    14      0            17.0s   1.22s   1.20s  checkmate
+  10     LOSS    14      0            17.9s   1.29s   1.27s  checkmate
+
+  5W / 5L / 0D  |  Win rate: 50.0%
+  Avg moves: 17.3  Avg mat: +0.0  Checkmates: 10
+  Avg move time - Black: 1.25s  White: 1.21s
+
+============================================================
+  SUMMARY
+============================================================
+  Matchup                               W   L   D   Win%   AvgMat  AvgMoves   AvgBMT   AvgWMT
+  -------------------------------------------------------------------------------------
+  Tier 2 vs Tier 1                      5   5   0  50.0%     +0.0      17.3    1.25s    1.21s
+============================================================
