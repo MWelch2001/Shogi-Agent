@@ -1,9 +1,0 @@
-============================================================
-  SHOGI MCTS BENCHMARK RESULTS
-  Run date     : 2026-04-05 23:24:46
-  Games        : 10 per matchup
-  Max moves    : 400
-  Iterations   : 10
-  Rollout depth: 10
-  Tiebreaker   : material score
-============================================================

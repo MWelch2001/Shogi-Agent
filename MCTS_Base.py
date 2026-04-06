@@ -6,8 +6,6 @@ Each tier subclasses MCTSAgentBase and overrides Evaluate and/or Rollout.
 Analogous to a C# interface — subclasses that don't implement abstract
 methods will throw a TypeError at instantiation.
 """
-from platform import node
-from platform import node
 
 import shogi
 import random
@@ -32,7 +30,6 @@ CAPTURE_BONUS_WEIGHT = 0.1
 
 class MCTSNode:
     def __init__(self, board, parent=None, move=None):
-        self.board = shogi.Board(board.sfen())
         self.parent = parent
         self.move = move
         self.children = []
@@ -40,42 +37,46 @@ class MCTSNode:
         self.visits = 0
 
         def MovePriority(m):
-            target = self.board.piece_at(m.to_square)
+            target = board.piece_at(m.to_square)
             return pieceValues.get(target.piece_type, 0) if target else 0
 
-        self.untriedMoves = sorted(self.board.legal_moves, key=lambda m: (MovePriority(m), random.random()))
+        allMoves = list(board.legal_moves)
+        if len(allMoves) > 20:
+            captures = [m for m in allMoves if board.piece_at(m.to_square)]
+            nonCaptures = [m for m in allMoves if not board.piece_at(m.to_square)]
+            sampled = captures + random.sample(nonCaptures, max(0, 20 - len(captures)))
+            self.untriedMoves = sorted(sampled, key=MovePriority)
+        else:
+            self.untriedMoves = sorted(allMoves, key=MovePriority)
+    
+    def Backpropagate(self, result, rootTurn, currentTurn):
+        self.visits += 1
+        self.wins += result if currentTurn == rootTurn else 1 - result
+        if self.parent:
+            self.parent.Backpropagate(result, rootTurn, currentTurn)
 
     def IsFullyExpanded(self):
         return len(self.untriedMoves) == 0
 
-    def IsTerminal(self):
-        return self.board.is_game_over()
+    def IsTerminal(self, board):
+        return board.is_game_over()
 
     def UctScore(self, exploration=UCT_EXPLORATION):
         if self.visits == 0:
             return float('inf')
         exploitation = self.wins / self.visits
         explorationTerm = exploration * math.sqrt(math.log(self.parent.visits) / self.visits)
-        noise = random.uniform(0, 0.01)
-        return exploitation + explorationTerm + noise
+        return exploitation + explorationTerm
 
     def BestChild(self):
         return max(self.children, key=lambda c: c.UctScore())
 
-    def Expand(self):
+    def Expand(self, board):
         move = self.untriedMoves.pop()
-        newBoard = shogi.Board(self.board.sfen())
-        newBoard.push(move)
-        child = MCTSNode(newBoard, parent=self, move=move)
+        board.push(move)
+        child = MCTSNode(board, parent=self, move=move)
         self.children.append(child)
         return child
-
-    def Backpropagate(self, result):
-        self.visits += 1
-        self.wins += result
-        if self.parent:
-            self.parent.Backpropagate(1 - result)
-
 
 class MCTSAgentBase(ABC):
     """
@@ -86,7 +87,7 @@ class MCTSAgentBase(ABC):
     """
 
     @abstractmethod
-    def Rollout(self, board):
+    def Rollout(self, board, rootTurn=None):
         """
         Simulate from the given board state and return a score.
         Return value should be in range [0, 1]:
@@ -119,29 +120,46 @@ class MCTSAgentBase(ABC):
             return random.choices(captures, weights=weights, k=1)[0]
         return random.choice(moves)
     
-    def MctsSearch(self, board, iterations=None, gameHistory=None):
+    def MctsSearch(self, board, iterations=None):
+        rootTurn = board.turn
+        moveNumberBefore = board.move_number
         if iterations is None:
             iterations = config["iterations"]
-        if gameHistory is None:
-            gameHistory = {}
         root = MCTSNode(board)
 
         for _ in range(iterations):
             node = root
-            while node.IsFullyExpanded() and not node.IsTerminal():
+            depth = 0
+
+            # Selection
+            while node.IsFullyExpanded() and not node.IsTerminal(board):
                 node = node.BestChild()
-            if not node.IsTerminal() and not node.IsFullyExpanded():
-                node = node.Expand()
-            if node.board.is_fourfold_repetition():
+                board.push(node.move)
+                depth += 1
+
+            # Expansion
+            if not node.IsTerminal(board) and not node.IsFullyExpanded():
+                node = node.Expand(board)
+                depth += 1
+
+            # Rollout
+            if board.is_fourfold_repetition():
                 result = 0.3
             else:
-                result = self.Rollout(node.board)
-            node.Backpropagate(result)
+                result = self.Rollout(board, rootTurn)
+
+            # Backprop
+            node.Backpropagate(result, rootTurn, rootTurn)
+
+            # Undo all moves back to root
+            for _ in range(depth):
+                board.pop()
 
         if root.children:
             def ScoreChild(c):
                 target = board.piece_at(c.move.to_square)
                 bonus = pieceValues.get(target.piece_type, 0) * CAPTURE_BONUS_WEIGHT if target else 0
                 return c.visits + bonus
+            assert board.move_number == moveNumberBefore, f"Board dirty: was {moveNumberBefore}, now {board.move_number}"
             return max(root.children, key=ScoreChild).move, root
         return None, root

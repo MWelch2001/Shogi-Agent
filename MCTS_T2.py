@@ -59,23 +59,25 @@ class T2Agent(MCTSAgentBase):
             return 0.5
         return currentScore / total
 
-    def Rollout(self, board):
-        simBoard = shogi.Board(board.sfen())
+    def Rollout(self, board, rootTurn=None):
+        if rootTurn is None:
+            rootTurn = board.turn
         moveCount = 0
-        seenPositions = {}
-        while not simBoard.is_game_over() and moveCount < config["rollout_depth"]:
-            sfen = simBoard.sfen()
-            seenPositions[sfen] = seenPositions.get(sfen, 0) + 1
-            if seenPositions[sfen] >= 3:
-                return 0.3
-            move = self._HeuristicMove(simBoard)
+        movesMade = []
+        while not board.is_game_over() and moveCount < config["rollout_depth"]:
+            move = self._HeuristicMove(board)
             if not move:
                 break
-            simBoard.push(move)
+            board.push(move)
+            movesMade.append(move)
             moveCount += 1
-        if simBoard.is_game_over():
-            return 1 if simBoard.turn == board.turn else 0
-        return self.Evaluate(simBoard, board.turn)
+        if board.is_game_over():
+            result = 1 if board.turn != rootTurn else 0
+        else:
+            result = self.Evaluate(board, rootTurn)
+        for _ in movesMade:
+            board.pop()
+        return result
 
 
 Agent = T2Agent()

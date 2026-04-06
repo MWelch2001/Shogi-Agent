@@ -104,6 +104,7 @@ def RunGame(blackAgent, whiteAgent, iters):
             break
         board.push(move)
         moveCount += 1
+       # print(f"  Move {moveCount}", flush=True)
 
     if board.is_game_over():
         if board.is_fourfold_repetition():
@@ -224,9 +225,8 @@ def WriteSummary(f, results):
 
 
 if __name__ == "__main__":
-    os.makedirs("results", exist_ok=True)
     timestamp = datetime.now().strftime('%Y-%m-%d_%H-%M-%S')
-    resultsFile = f"results/benchmark_{timestamp}.txt"
+    resultsFile = f"c:\\Users\\User\\Desktop\\Diss\\Benchmark Outputs\\benchmark_{timestamp}.txt"
 
     allResults = []
 
