@@ -138,7 +138,7 @@ class T3Agent(MCTSAgentBase):
                 result = self.Rollout(board, rootTurn, rolloutDepth=currentRolloutDepth)
 
             # Backprop
-            node.Backpropagate(result, rootTurn, rootTurn)
+            node.Backpropagate(result, rootTurn, board.turn)
 
             for _ in range(depth):
                 board.pop()

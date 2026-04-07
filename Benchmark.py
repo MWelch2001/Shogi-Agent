@@ -31,7 +31,7 @@ from MCTS_Base import pieceValues
 from MCTS_T1 import Agent as AgentT1
 from MCTS_T2 import Agent as AgentT2
 from MCTS_T3 import Agent as AgentT3
-# from MCTS_T4 import Agent as AgentT4
+from MCTS_T4 import Agent as AgentT4
 
 
 # =============================================================
@@ -58,16 +58,16 @@ def Tier3Agent(board, iters):
     move, _ = AgentT3.MctsSearch(board, iterations=iters)
     return move
 
-# def Tier4Agent(board, iters):
-#     move, _ = AgentT4.MctsSearch(board, iterations=iters)
-#     return move
+def Tier4Agent(board, iters):
+    move, _ = AgentT4.MctsSearch(board, iterations=iters)
+    return move
 
 agents = {
     "Random": RandomAgent,
     "Tier 1": Tier1Agent,
     "Tier 2": Tier2Agent,
     "Tier 3": Tier3Agent,
-    # "Tier 4": Tier4Agent,
+    "Tier 4": Tier4Agent,
 }
 
 

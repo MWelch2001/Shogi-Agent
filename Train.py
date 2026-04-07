@@ -39,6 +39,40 @@ def set_seed(seed: int):
     torch.cuda.manual_seed_all(seed)
 
 
+def print_label_stats(jsonl_path: Path, max_lines: int = 200000):
+    """
+    Quick dataset sanity: prints mean y and rough distribution.
+    bins: <0.1, <0.4, <0.6, <0.9, >=0.9
+    """
+    bins = [0, 0, 0, 0, 0]
+    n = 0
+    s = 0.0
+    with jsonl_path.open("r", encoding="utf-8") as f:
+        for line in f:
+            if n >= max_lines:
+                break
+            line = line.strip()
+            if not line:
+                continue
+            obj = json.loads(line)
+            y = float(obj["y"])
+            s += y
+            n += 1
+            if y < 0.1:
+                bins[0] += 1
+            elif y < 0.4:
+                bins[1] += 1
+            elif y < 0.6:
+                bins[2] += 1
+            elif y < 0.9:
+                bins[3] += 1
+            else:
+                bins[4] += 1
+
+    if n:
+        print(f"Label stats (first {n}): mean={s/n:.3f} bins={bins}")
+
+
 # ----------------------------
 # SFEN -> tensor encoder
 # ----------------------------
@@ -283,6 +317,8 @@ def main():
     if not data_path.exists():
         raise SystemExit(f"Data file not found: {data_path}")
 
+    print_label_stats(data_path)
+
     data_idx = detect_data_index(data_path)
     models_dir = Path(args.models_dir)
 
@@ -329,9 +365,14 @@ def main():
 
     out_path = models_dir / model_name
     out_meta_path = models_dir / (model_name + ".meta.json")
+
+    # Best + latest (we make "latest" == best so Tier 4 always uses best)
+    best_path = models_dir / "NNModel_Best.pth"
     latest_path = models_dir / "NNModel_Latest.pth"
 
     print(f"Will save to: {out_path}")
+    print(f"Best model path: {best_path}")
+    print(f"Latest (best) path: {latest_path}")
 
     global_step = 0
     start_time = time.time()
@@ -351,9 +392,12 @@ def main():
         "val": [],
     }
 
+    best_val = float("inf")
+
     for epoch in range(1, args.epochs + 1):
         model.train()
         running = 0.0
+
         for xb, yb in train_loader:
             xb = xb.to(device, non_blocking=True)
             yb = yb.to(device, non_blocking=True)
@@ -390,7 +434,7 @@ def main():
         print(f"epoch {epoch} val_loss {val_loss:.4f} elapsed {elapsed/60:.1f}m")
         history["val"].append({"epoch": epoch, "val_loss": val_loss, "elapsed_sec": elapsed})
 
-        # Save checkpoint each epoch
+        # Save per-epoch checkpoint (for reproducibility)
         extra = {
             "epoch": epoch,
             "global_step": global_step,
@@ -400,19 +444,25 @@ def main():
         }
         save_checkpoint(model, out_path, extra)
 
-        # Also write meta/log and "latest"
+        # Save best + update latest (latest == best)
+        if val_loss < best_val:
+            best_val = val_loss
+            save_checkpoint(model, best_path, extra | {"best_val_loss": best_val})
+            try:
+                shutil.copyfile(best_path, latest_path)
+            except Exception:
+                pass
+
+        # Also write meta/log
         models_dir.mkdir(parents=True, exist_ok=True)
         out_meta_path.write_text(json.dumps(history, indent=2), encoding="utf-8")
-        try:
-            # copy the same payload to "latest"
-            shutil.copyfile(out_path, latest_path)
-        except Exception:
-            pass
 
     print("Done.")
-    print(f"Model: {out_path}")
-    print(f"Meta : {out_meta_path}")
-    print(f"Latest: {latest_path}")
+    print(f"Model (last epoch): {out_path}")
+    print(f"Meta            : {out_meta_path}")
+    print(f"Best val_loss    : {best_val:.4f}")
+    print(f"Best model       : {best_path}")
+    print(f"Latest (best)    : {latest_path}")
 
 
 if __name__ == "__main__":

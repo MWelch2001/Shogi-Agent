@@ -4,7 +4,7 @@ import pygame
 import sys
 import threading
 import json
-from MCTS_T1 import MctsSearch, pieceValues
+from MCTS_T4 import Agent as AgentT4
 
 with open("config.json") as f:
     config = json.load(f)
@@ -123,7 +123,8 @@ def Main():
     pendingMove = [None]
 
     def RunMcts():
-        move, _ = MctsSearch(board, iterations=iterations)
+        boardCopy = shogi.Board(board.sfen())  
+        move, _ = AgentT4.MctsSearch(boardCopy, iterations=iterations)
         pendingMove[0] = move
 
     DrawBoard(screen, font, smallFont, board, lastMove, status)
