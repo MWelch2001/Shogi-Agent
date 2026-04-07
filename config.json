@@ -1,13 +1,11 @@
 {
     "iterations": 10,
     "rollout_depth": 5,
-    "positional_gradient": 0,
+    "positional_gradient": 1,
     "max_moves": 300,
-    "num_games": 1,
-    "matchups": [
-        {"black": "Tier 1", "white": "Random",  "iterations": 10},
-        {"black": "Tier 2", "white": "Random",  "iterations": 10},
-        {"black": "Tier 2", "white": "Tier 1",  "iterations": 25},
-        {"black": "Tier 1", "white": "Tier 2",  "iterations": 25}
+    "num_games": 3,
+    "matchups": [ 
+        {"black": "Tier 3", "white": "Tier 2", "black_iterations": 35, "white_iterations": 25},
+        {"black": "Tier 2", "white": "Tier 3", "black_iterations": 25, "white_iterations": 35}
     ]
 }

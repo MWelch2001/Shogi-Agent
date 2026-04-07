@@ -1,0 +1,14 @@
+{
+  "input_csv": "D:\\Downloads\\shogi_games.csv",
+  "output_jsonl": "data\\TrainingData_2\\games.jsonl",
+  "rows_seen": 1678,
+  "games_converted": 744,
+  "positions_written": 79104,
+  "rows_empty_moves": 29,
+  "rows_no_valid_move_tokens_after_sanitize": 804,
+  "rows_discarded_too_many_bad_tokens": 101,
+  "total_bad_tokens_skipped_during_replay": 1195,
+  "stride": 1,
+  "max_games": null,
+  "max_bad_tokens_per_game": 5
+}

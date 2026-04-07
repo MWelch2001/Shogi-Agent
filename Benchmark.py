@@ -30,7 +30,7 @@ matchupConfigs    = config["matchups"]
 from MCTS_Base import pieceValues
 from MCTS_T1 import Agent as AgentT1
 from MCTS_T2 import Agent as AgentT2
-# from MCTS_T3 import Agent as AgentT3
+from MCTS_T3 import Agent as AgentT3
 # from MCTS_T4 import Agent as AgentT4
 
 
@@ -54,9 +54,9 @@ def RandomAgent(board, iters):
     moves = list(board.legal_moves)
     return random.choice(moves) if moves else None
 
-# def Tier3Agent(board, iters):
-#     move, _ = AgentT3.MctsSearch(board, iterations=iters)
-#     return move
+def Tier3Agent(board, iters):
+    move, _ = AgentT3.MctsSearch(board, iterations=iters)
+    return move
 
 # def Tier4Agent(board, iters):
 #     move, _ = AgentT4.MctsSearch(board, iterations=iters)
@@ -66,7 +66,7 @@ agents = {
     "Random": RandomAgent,
     "Tier 1": Tier1Agent,
     "Tier 2": Tier2Agent,
-    # "Tier 3": Tier3Agent,
+    "Tier 3": Tier3Agent,
     # "Tier 4": Tier4Agent,
 }
 
@@ -82,7 +82,7 @@ def MaterialScore(board, color):
     return score
 
 
-def RunGame(blackAgent, whiteAgent, iters):
+def RunGame(blackAgent, whiteAgent, blackIters, whiteIters):
     board = shogi.Board()
     moveCount = 0
     blackMoveTime = 0
@@ -93,18 +93,18 @@ def RunGame(blackAgent, whiteAgent, iters):
     while not board.is_game_over() and moveCount < maxMoves:
         moveStart = time.time()
         if board.turn == shogi.BLACK:
-            move = blackAgent(board, iters)
+            move = blackAgent(board, blackIters)
             blackMoveTime += time.time() - moveStart
             blackMoveCount += 1
         else:
-            move = whiteAgent(board, iters)
+            move = whiteAgent(board, whiteIters)
             whiteMoveTime += time.time() - moveStart
             whiteMoveCount += 1
         if move is None:
             break
         board.push(move)
         moveCount += 1
-       # print(f"  Move {moveCount}", flush=True)
+        print(f"  Move {moveCount}", flush=True)
 
     if board.is_game_over():
         if board.is_fourfold_repetition():
@@ -126,7 +126,7 @@ def RunGame(blackAgent, whiteAgent, iters):
     return result, moveCount, matDiff, method, avgBlackMoveTime, avgWhiteMoveTime
 
 
-def RunMatchup(blackAgent, whiteAgent, iters):
+def RunMatchup(blackAgent, whiteAgent, blackIters, whiteIters):
     wins = losses = draws = checkmates = repetitions = 0
     totalTime = totalMoves = totalMat = 0
     totalBlackMoveTime = totalWhiteMoveTime = 0
@@ -134,7 +134,7 @@ def RunMatchup(blackAgent, whiteAgent, iters):
 
     for i in range(numGames):
         start = time.time()
-        result, moveCount, matDiff, method, avgBMT, avgWMT = RunGame(blackAgent, whiteAgent, iters)
+        result, moveCount, matDiff, method, avgBMT, avgWMT = RunGame(blackAgent, whiteAgent, blackIters, whiteIters)
         elapsed = time.time() - start
 
         totalTime          += elapsed
@@ -235,15 +235,16 @@ if __name__ == "__main__":
         for matchup in matchupConfigs:
             blackName = matchup["black"]
             whiteName = matchup["white"]
-            iters     = matchup.get("iterations", defaultIterations)
+            blackIters = matchup.get("black_iterations", matchup.get("iterations", defaultIterations))
+            whiteIters = matchup.get("white_iterations", matchup.get("iterations", defaultIterations))
 
             if blackName not in agents or whiteName not in agents:
                 print(f"  WARNING: skipping '{blackName} vs {whiteName}' — agent not registered")
                 continue
 
-            stats = RunMatchup(agents[blackName], agents[whiteName], iters)
-            LogMatchup(blackName, whiteName, iters, stats, f)
-            allResults.append({'black': blackName, 'white': whiteName, 'iters': iters, **stats})
+            stats = RunMatchup(agents[blackName], agents[whiteName], blackIters, whiteIters)
+            LogMatchup(blackName, whiteName, f"B:{blackIters}/W:{whiteIters}", stats, f)
+            allResults.append({'black': blackName, 'white': whiteName, 'iters': f"B:{blackIters}/W:{whiteIters}", **stats})
 
         WriteSummary(f, allResults)
 
