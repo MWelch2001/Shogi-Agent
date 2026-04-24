@@ -7,10 +7,6 @@ Analogous to a C# interface — subclasses that don't implement abstract
 methods will throw a TypeError at instantiation.
 """
 
-from platform import node
-from unittest import result
-from unittest import result
-
 import shogi
 import random
 import math
