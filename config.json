@@ -1,7 +1,7 @@
 {
   "iterations": 10,
   "rollout_depth": 5,
-  "positional_gradient": 1,
+  "positional_gradient": 0,
   "max_moves": 300,
   "num_games": 5,
   "t4_print_device": false,
@@ -9,6 +9,6 @@
   "t4_value_alpha": 0.3,
   "t4_mat_scale": 200.0,
   "matchups": [
-    { "black": "Tier 4", "white": "Tier 3", "black_iterations": 120, "white_iterations": 45 }
+    { "black": "Tier 2", "white": "Tier 1", "black_iterations": 25, "white_iterations": 25 }
   ]
 }
