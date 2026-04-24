@@ -198,7 +198,7 @@ def GetValueModel() -> tuple[ValueNet, torch.device]:
     if _valueModel is not None and _valueDevice is not None:
         return _valueModel, _valueDevice
 
-    modelPath = Path("models") / "NNModel_Latest.pth"
+    modelPath = Path("models") / "NNModel_Final.pth"
     if not modelPath.exists():
         raise FileNotFoundError(f"NN checkpoint not found: {modelPath}")
 

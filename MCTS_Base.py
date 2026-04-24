@@ -6,7 +6,6 @@ Each tier subclasses MCTSAgentBase and overrides Evaluate and/or Rollout.
 Analogous to a C# interface — subclasses that don't implement abstract
 methods will throw a TypeError at instantiation.
 """
-_BP_DEBUG = {"n": 0}
 
 from platform import node
 from unittest import result
@@ -57,12 +56,6 @@ class MCTSNode:
     def Backpropagate(self, result, rootTurn, currentTurn):
         self.visits += 1
         self.wins += result if currentTurn == rootTurn else 1 - result
-
-        # TEMP DEBUG: print first 20 backprop steps total
-        if _BP_DEBUG["n"] < 20:
-            print(f"[BP] n={_BP_DEBUG['n']:02d} currentTurn={'B' if currentTurn==shogi.BLACK else 'W'} "
-                f"rootTurn={'B' if rootTurn==shogi.BLACK else 'W'} result={result:.3f}")
-            _BP_DEBUG["n"] += 1
 
         if self.parent:
             self.parent.Backpropagate(result, rootTurn, currentTurn)

@@ -1,22 +1,7 @@
-"""
-Benchmark.py
--------------
-Runs head-to-head matchups between registered agent tiers.
-All settings are read from config.json — edit that file to change
-iterations, max_moves, rollout_depth, num_games, and matchups.
-
-HOW TO ADD A NEW TIER:
-  1. Create MCTS_TN.py
-  2. Import its Agent below
-  3. Add a wrapper function and register it in agents
-  4. Add matchups to config.json
-"""
-
 import shogi
 import random
 import time
 import json
-import os
 from datetime import datetime
 
 with open("config.json") as f:
@@ -33,14 +18,10 @@ from MCTS_T2 import Agent as AgentT2
 from MCTS_T3 import Agent as AgentT3
 from MCTS_T4 import Agent as AgentT4
 
+def Tier0Agent(board, iters):
+    moves = list(board.legal_moves)
+    return random.choice(moves) if moves else None
 
-# =============================================================
-# AGENT REGISTRY
-# Add new tiers here following the same pattern.
-# Key must match the name used in config.json matchups.
-# iters is passed per-matchup from config so each matchup
-# can use a different iteration count.
-# =============================================================
 
 def Tier1Agent(board, iters):
     move, _ = AgentT1.MctsSearch(board, iterations=iters)
@@ -49,10 +30,6 @@ def Tier1Agent(board, iters):
 def Tier2Agent(board, iters):
     move, _ = AgentT2.MctsSearch(board, iterations=iters)
     return move
-
-def RandomAgent(board, iters):
-    moves = list(board.legal_moves)
-    return random.choice(moves) if moves else None
 
 def Tier3Agent(board, iters):
     move, _ = AgentT3.MctsSearch(board, iterations=iters)
@@ -63,7 +40,7 @@ def Tier4Agent(board, iters):
     return move
 
 agents = {
-    "Random": RandomAgent,
+    "Tier 0": Tier0Agent,
     "Tier 1": Tier1Agent,
     "Tier 2": Tier2Agent,
     "Tier 3": Tier3Agent,
@@ -137,9 +114,9 @@ def RunMatchup(blackAgent, whiteAgent, blackIters, whiteIters):
         result, moveCount, matDiff, method, avgBMT, avgWMT = RunGame(blackAgent, whiteAgent, blackIters, whiteIters)
         elapsed = time.time() - start
 
-        totalTime          += elapsed
-        totalMoves         += moveCount
-        totalMat           += matDiff
+        totalTime += elapsed
+        totalMoves += moveCount
+        totalMat += matDiff
         totalBlackMoveTime += avgBMT
         totalWhiteMoveTime += avgWMT
 
@@ -149,9 +126,9 @@ def RunMatchup(blackAgent, whiteAgent, blackIters, whiteIters):
             repetitions += 1
 
         outcome = 'WIN' if result == 'black' else ('LOSS' if result == 'white' else 'DRAW')
-        if outcome == 'WIN':    wins += 1
+        if outcome == 'WIN': wins += 1
         elif outcome == 'LOSS': losses += 1
-        else:                   draws += 1
+        else: draws += 1
 
         logs.append((outcome, moveCount, matDiff, elapsed, method, avgBMT, avgWMT))
 

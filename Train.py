@@ -18,12 +18,12 @@ import torch.nn.functional as F
 # Utilities
 # ----------------------------
 
-def detect_data_index(games_jsonl_path: Path) -> int | None:
+def DetectDataIndex(gamesJsonlPath: Path) -> int | None:
     """
     If path looks like data/TrainingData_7/games.jsonl, return 7.
     Otherwise None.
     """
-    parts = list(games_jsonl_path.resolve().parts)
+    parts = list(gamesJsonlPath.resolve().parts)
     for p in parts:
         if p.startswith("TrainingData_"):
             try:
@@ -33,13 +33,13 @@ def detect_data_index(games_jsonl_path: Path) -> int | None:
     return None
 
 
-def set_seed(seed: int):
+def SetSeed(seed: int):
     random.seed(seed)
     torch.manual_seed(seed)
     torch.cuda.manual_seed_all(seed)
 
 
-def print_label_stats(jsonl_path: Path, max_lines: int = 200000):
+def PrintLabelStats(jsonlPath: Path, maxLines: int = 200000):
     """
     Quick dataset sanity: prints mean y and rough distribution.
     bins: <0.1, <0.4, <0.6, <0.9, >=0.9
@@ -47,9 +47,9 @@ def print_label_stats(jsonl_path: Path, max_lines: int = 200000):
     bins = [0, 0, 0, 0, 0]
     n = 0
     s = 0.0
-    with jsonl_path.open("r", encoding="utf-8") as f:
+    with jsonlPath.open("r", encoding="utf-8") as f:
         for line in f:
-            if n >= max_lines:
+            if n >= maxLines:
                 break
             line = line.strip()
             if not line:
@@ -81,17 +81,17 @@ def print_label_stats(jsonl_path: Path, max_lines: int = 200000):
 # Instead we parse the SFEN board string ourselves for a simple value net.
 
 # Piece planes: 14 per side (including promoted pieces), then hand planes, then side-to-move.
-PIECE_TYPES = ["P", "L", "N", "S", "G", "B", "R", "K", "+P", "+L", "+N", "+S", "+B", "+R"]
-PIECE_TO_INDEX = {p: i for i, p in enumerate(PIECE_TYPES)}
+pieceTypes = ["P", "L", "N", "S", "G", "B", "R", "K", "+P", "+L", "+N", "+S", "+B", "+R"]
+pieceToIndex = {p: i for i, p in enumerate(pieceTypes)}
 
-HAND_TYPES = ["P", "L", "N", "S", "G", "B", "R"]
-HAND_TO_INDEX = {p: i for i, p in enumerate(HAND_TYPES)}
+handTypes = ["P", "L", "N", "S", "G", "B", "R"]
+handToIndex = {p: i for i, p in enumerate(handTypes)}
 
 # reasonable caps for normalization
-HAND_CAPS = {"P": 18, "L": 4, "N": 4, "S": 4, "G": 4, "B": 2, "R": 2}
+handCaps = {"P": 18, "L": 4, "N": 4, "S": 4, "G": 4, "B": 2, "R": 2}
 
 
-def parse_hand(hand_str: str) -> dict[str, int]:
+def ParseHand(handStr: str) -> dict[str, int]:
     """
     SFEN hand string examples:
       "-" (none)
@@ -101,26 +101,26 @@ def parse_hand(hand_str: str) -> dict[str, int]:
       Uppercase = black, lowercase = white.
       Digits are counts (can be multiple digits).
     """
-    if hand_str == "-" or not hand_str:
+    if handStr == "-" or not handStr:
         return {}
 
     out: dict[str, int] = {}
     i = 0
-    while i < len(hand_str):
+    while i < len(handStr):
         # parse optional count
         j = i
-        while j < len(hand_str) and hand_str[j].isdigit():
+        while j < len(handStr) and handStr[j].isdigit():
             j += 1
-        count = int(hand_str[i:j]) if j > i else 1
-        if j >= len(hand_str):
+        count = int(handStr[i:j]) if j > i else 1
+        if j >= len(handStr):
             break
-        piece = hand_str[j]
+        piece = handStr[j]
         i = j + 1
         out[piece] = out.get(piece, 0) + count
     return out
 
 
-def sfen_to_tensor(sfen: str) -> torch.Tensor:
+def SfenToTensor(sfen: str) -> torch.Tensor:
     """
     Returns float tensor [C, 9, 9] with:
       - 28 piece planes (14 black + 14 white)
@@ -130,31 +130,31 @@ def sfen_to_tensor(sfen: str) -> torch.Tensor:
     """
     parts = sfen.split()
     if len(parts) == 4:
-        board_part, turn_part, hand_part, _move_no = parts
+        boardPart, turnPart, handPart, _moveNo = parts
     elif len(parts) == 3:
-        board_part, turn_part, hand_part = parts
+        boardPart, turnPart, handPart = parts
     else:
         raise ValueError(f"Bad SFEN (expected 3 or 4 fields): {sfen!r}")
 
-    C_PIECES = 28
-    C_HAND = 14
-    C_TURN = 1
-    C = C_PIECES + C_HAND + C_TURN
+    cPieces = 28
+    cHand = 14
+    cTurn = 1
+    C = cPieces + cHand + cTurn
 
     x = torch.zeros((C, 9, 9), dtype=torch.float32)
 
     # --- board pieces
-    ranks = board_part.split("/")
+    ranks = boardPart.split("/")
     if len(ranks) != 9:
-        raise ValueError(f"Bad SFEN board: {board_part}")
+        raise ValueError(f"Bad SFEN board: {boardPart}")
 
     for r, rank in enumerate(ranks):
-        file_idx = 0
+        fileIdx = 0
         i = 0
         while i < len(rank):
             ch = rank[i]
             if ch.isdigit():
-                file_idx += int(ch)
+                fileIdx += int(ch)
                 i += 1
                 continue
 
@@ -162,43 +162,43 @@ def sfen_to_tensor(sfen: str) -> torch.Tensor:
             if ch == "+":
                 if i + 1 >= len(rank):
                     raise ValueError(f"Bad promoted piece in rank: {rank}")
-                piece_code = "+" + rank[i + 1]
+                pieceCode = "+" + rank[i + 1]
                 i += 2
             else:
-                piece_code = ch
+                pieceCode = ch
                 i += 1
 
-            if file_idx >= 9:
+            if fileIdx >= 9:
                 raise ValueError(f"Rank overflow in SFEN rank: {rank}")
 
-            is_black = piece_code.isupper() or (piece_code.startswith("+") and piece_code[1].isupper())
+            isBlack = pieceCode.isupper() or (pieceCode.startswith("+") and pieceCode[1].isupper())
             # normalize piece symbol to our keys (use uppercase for lookup)
-            key = piece_code.upper() if not piece_code.startswith("+") else ("+" + piece_code[1].upper())
+            key = pieceCode.upper() if not pieceCode.startswith("+") else ("+" + pieceCode[1].upper())
 
-            if key not in PIECE_TO_INDEX:
+            if key not in pieceToIndex:
                 # ignore unknown (shouldn't happen)
-                file_idx += 1
+                fileIdx += 1
                 continue
 
-            plane = PIECE_TO_INDEX[key] + (0 if is_black else 14)
-            x[plane, r, file_idx] = 1.0
-            file_idx += 1
+            plane = pieceToIndex[key] + (0 if isBlack else 14)
+            x[plane, r, fileIdx] = 1.0
+            fileIdx += 1
 
     # --- hands
-    hands = parse_hand(hand_part)
+    hands = ParseHand(handPart)
     for sym, cnt in hands.items():
-        is_black = sym.isupper()
+        isBlack = sym.isupper()
         key = sym.upper()
-        if key not in HAND_TO_INDEX:
+        if key not in handToIndex:
             continue
-        cap = HAND_CAPS.get(key, 4)
+        cap = handCaps.get(key, 4)
         val = min(cnt, cap) / float(cap)
-        plane = HAND_TO_INDEX[key] + (0 if is_black else 7)
-        x[C_PIECES + plane, :, :] = val  # fill entire plane with normalized count
+        plane = handToIndex[key] + (0 if isBlack else 7)
+        x[cPieces + plane, :, :] = val  # fill entire plane with normalized count
 
     # --- side to move
-    black_to_move = 1.0 if turn_part.lower() == "b" else 0.0
-    x[C_PIECES + C_HAND, :, :] = black_to_move
+    blackToMove = 1.0 if turnPart.lower() == "b" else 0.0
+    x[cPieces + cHand, :, :] = blackToMove
 
     return x
 
@@ -213,7 +213,7 @@ class Sample:
     y: float
 
 
-def iter_jsonl(path: Path) -> Iterable[Sample]:
+def IterJsonl(path: Path) -> Iterable[Sample]:
     with path.open("r", encoding="utf-8") as f:
         for line in f:
             line = line.strip()
@@ -224,12 +224,12 @@ def iter_jsonl(path: Path) -> Iterable[Sample]:
 
 
 class JsonlValueDataset(torch.utils.data.Dataset):
-    def __init__(self, jsonl_path: Path, max_samples: int | None = None):
-        self.jsonl_path = jsonl_path
+    def __init__(self, jsonlPath: Path, maxSamples: int | None = None):
+        self.jsonlPath = jsonlPath
         self.offsets: list[int] = []
 
         # build line offsets for random access without loading everything into RAM
-        with jsonl_path.open("rb") as f:
+        with jsonlPath.open("rb") as f:
             pos = 0
             n = 0
             while True:
@@ -239,7 +239,7 @@ class JsonlValueDataset(torch.utils.data.Dataset):
                 self.offsets.append(pos)
                 pos = f.tell()
                 n += 1
-                if max_samples is not None and n >= max_samples:
+                if maxSamples is not None and n >= maxSamples:
                     break
 
     def __len__(self):
@@ -247,11 +247,11 @@ class JsonlValueDataset(torch.utils.data.Dataset):
 
     def __getitem__(self, idx):
         off = self.offsets[idx]
-        with self.jsonl_path.open("rb") as f:
+        with self.jsonlPath.open("rb") as f:
             f.seek(off)
             line = f.readline().decode("utf-8").strip()
         obj = json.loads(line)
-        x = sfen_to_tensor(obj["sfen"])        # [C,9,9]
+        x = SfenToTensor(obj["sfen"])        # [C,9,9]
         y = torch.tensor([float(obj["y"])], dtype=torch.float32)  # [1]
         return x, y
 
@@ -261,9 +261,9 @@ class JsonlValueDataset(torch.utils.data.Dataset):
 # ----------------------------
 
 class ValueNet(nn.Module):
-    def __init__(self, in_planes: int = 43):
+    def __init__(self, inPlanes: int = 43):
         super().__init__()
-        self.conv1 = nn.Conv2d(in_planes, 64, kernel_size=3, padding=1)
+        self.conv1 = nn.Conv2d(inPlanes, 64, kernel_size=3, padding=1)
         self.conv2 = nn.Conv2d(64, 64, kernel_size=3, padding=1)
         self.conv3 = nn.Conv2d(64, 64, kernel_size=3, padding=1)
         self.head = nn.Sequential(
@@ -286,13 +286,13 @@ class ValueNet(nn.Module):
 # Train
 # ----------------------------
 
-def save_checkpoint(model: nn.Module, out_path: Path, extra: dict):
-    out_path.parent.mkdir(parents=True, exist_ok=True)
+def SaveCheckpoint(model: nn.Module, outPath: Path, extra: dict):
+    outPath.parent.mkdir(parents=True, exist_ok=True)
     payload = {
         "state_dict": model.state_dict(),
         "extra": extra,
     }
-    torch.save(payload, out_path)
+    torch.save(payload, outPath)
 
 
 def main():
@@ -311,41 +311,41 @@ def main():
     ap.add_argument("--log-every", type=int, default=200, help="Steps between logs (default 200)")
     args = ap.parse_args()
 
-    set_seed(args.seed)
+    SetSeed(args.seed)
 
-    data_path = Path(args.data)
-    if not data_path.exists():
-        raise SystemExit(f"Data file not found: {data_path}")
+    dataPath = Path(args.data)
+    if not dataPath.exists():
+        raise SystemExit(f"Data file not found: {dataPath}")
 
-    print_label_stats(data_path)
+    PrintLabelStats(dataPath)
 
-    data_idx = detect_data_index(data_path)
-    models_dir = Path(args.models_dir)
+    dataIdx = DetectDataIndex(dataPath)
+    modelsDir = Path(args.models_dir)
 
     # Decide device (GPU default)
     device = torch.device("cpu" if args.cpu else ("cuda" if torch.cuda.is_available() else "cpu"))
     print(f"Device: {device}")
 
     # Dataset
-    ds = JsonlValueDataset(data_path, max_samples=args.max_samples)
+    ds = JsonlValueDataset(dataPath, maxSamples=args.max_samples)
     n = len(ds)
     if n < 100:
         raise SystemExit(f"Dataset too small ({n} samples).")
 
     # Train/val split
-    n_val = max(1, int(n * args.val_split))
-    n_train = n - n_val
-    train_ds, val_ds = torch.utils.data.random_split(ds, [n_train, n_val])
+    nVal = max(1, int(n * args.val_split))
+    nTrain = n - nVal
+    trainDs, valDs = torch.utils.data.random_split(ds, [nTrain, nVal])
 
-    train_loader = torch.utils.data.DataLoader(
-        train_ds,
+    trainLoader = torch.utils.data.DataLoader(
+        trainDs,
         batch_size=args.batch_size,
         shuffle=True,
         num_workers=0,
         pin_memory=(device.type == "cuda"),
     )
-    val_loader = torch.utils.data.DataLoader(
-        val_ds,
+    valLoader = torch.utils.data.DataLoader(
+        valDs,
         batch_size=args.batch_size,
         shuffle=False,
         num_workers=0,
@@ -353,116 +353,116 @@ def main():
     )
 
     # Model
-    model = ValueNet(in_planes=43).to(device)
+    model = ValueNet(inPlanes=43).to(device)
     opt = torch.optim.Adam(model.parameters(), lr=args.lr)
-    loss_fn = nn.BCELoss()
+    lossFn = nn.BCELoss()
 
     # Output naming
-    if data_idx is None:
-        model_name = "NNModel_Data_Unknown.pth"
+    if dataIdx is None:
+        modelName = "NNModel_Data_Unknown.pth"
     else:
-        model_name = f"NNModel_Data_{data_idx}.pth"
+        modelName = f"NNModel_Data_{dataIdx}.pth"
 
-    out_path = models_dir / model_name
-    out_meta_path = models_dir / (model_name + ".meta.json")
+    outPath = modelsDir / modelName
+    outMetaPath = modelsDir / (modelName + ".meta.json")
 
     # Best + latest (we make "latest" == best so Tier 4 always uses best)
-    best_path = models_dir / "NNModel_Best.pth"
-    latest_path = models_dir / "NNModel_Latest.pth"
+    bestPath = modelsDir / "NNModel_Best.pth"
+    latestPath = modelsDir / "NNModel_Latest.pth"
 
-    print(f"Will save to: {out_path}")
-    print(f"Best model path: {best_path}")
-    print(f"Latest (best) path: {latest_path}")
+    print(f"Will save to: {outPath}")
+    print(f"Best model path: {bestPath}")
+    print(f"Latest (best) path: {latestPath}")
 
-    global_step = 0
-    start_time = time.time()
+    globalStep = 0
+    startTime = time.time()
 
     history = {
-        "data": str(data_path),
-        "data_index": data_idx,
+        "data": str(dataPath),
+        "data_index": dataIdx,
         "device": str(device),
         "epochs": args.epochs,
         "batch_size": args.batch_size,
         "lr": args.lr,
         "seed": args.seed,
         "n_total": n,
-        "n_train": n_train,
-        "n_val": n_val,
+        "n_train": nTrain,
+        "n_val": nVal,
         "train": [],
         "val": [],
     }
 
-    best_val = float("inf")
+    bestVal = float("inf")
 
     for epoch in range(1, args.epochs + 1):
         model.train()
         running = 0.0
 
-        for xb, yb in train_loader:
+        for xb, yb in trainLoader:
             xb = xb.to(device, non_blocking=True)
             yb = yb.to(device, non_blocking=True)
 
             pred = model(xb)
-            loss = loss_fn(pred, yb)
+            loss = lossFn(pred, yb)
 
             opt.zero_grad(set_to_none=True)
             loss.backward()
             opt.step()
 
             running += loss.item()
-            global_step += 1
+            globalStep += 1
 
-            if global_step % args.log_every == 0:
+            if globalStep % args.log_every == 0:
                 avg = running / args.log_every
                 running = 0.0
-                elapsed = time.time() - start_time
-                print(f"epoch {epoch} step {global_step} train_loss {avg:.4f} elapsed {elapsed/60:.1f}m")
-                history["train"].append({"epoch": epoch, "step": global_step, "loss": avg, "elapsed_sec": elapsed})
+                elapsed = time.time() - startTime
+                print(f"epoch {epoch} step {globalStep} train_loss {avg:.4f} elapsed {elapsed/60:.1f}m")
+                history["train"].append({"epoch": epoch, "step": globalStep, "loss": avg, "elapsed_sec": elapsed})
 
         # Validation
         model.eval()
-        val_loss = 0.0
+        valLoss = 0.0
         with torch.no_grad():
-            for xb, yb in val_loader:
+            for xb, yb in valLoader:
                 xb = xb.to(device, non_blocking=True)
                 yb = yb.to(device, non_blocking=True)
                 pred = model(xb)
-                val_loss += loss_fn(pred, yb).item()
+                valLoss += lossFn(pred, yb).item()
 
-        val_loss /= max(1, len(val_loader))
-        elapsed = time.time() - start_time
-        print(f"epoch {epoch} val_loss {val_loss:.4f} elapsed {elapsed/60:.1f}m")
-        history["val"].append({"epoch": epoch, "val_loss": val_loss, "elapsed_sec": elapsed})
+        valLoss /= max(1, len(valLoader))
+        elapsed = time.time() - startTime
+        print(f"epoch {epoch} val_loss {valLoss:.4f} elapsed {elapsed/60:.1f}m")
+        history["val"].append({"epoch": epoch, "val_loss": valLoss, "elapsed_sec": elapsed})
 
         # Save per-epoch checkpoint (for reproducibility)
         extra = {
             "epoch": epoch,
-            "global_step": global_step,
-            "val_loss": val_loss,
-            "data": str(data_path),
-            "data_index": data_idx,
+            "global_step": globalStep,
+            "val_loss": valLoss,
+            "data": str(dataPath),
+            "data_index": dataIdx,
         }
-        save_checkpoint(model, out_path, extra)
+        SaveCheckpoint(model, outPath, extra)
 
         # Save best + update latest (latest == best)
-        if val_loss < best_val:
-            best_val = val_loss
-            save_checkpoint(model, best_path, extra | {"best_val_loss": best_val})
+        if valLoss < bestVal:
+            bestVal = valLoss
+            SaveCheckpoint(model, bestPath, extra | {"best_val_loss": bestVal})
             try:
-                shutil.copyfile(best_path, latest_path)
+                shutil.copyfile(bestPath, latestPath)
             except Exception:
                 pass
 
         # Also write meta/log
-        models_dir.mkdir(parents=True, exist_ok=True)
-        out_meta_path.write_text(json.dumps(history, indent=2), encoding="utf-8")
+        modelsDir.mkdir(parents=True, exist_ok=True)
+        outMetaPath.write_text(json.dumps(history, indent=2), encoding="utf-8")
 
     print("Done.")
-    print(f"Model (last epoch): {out_path}")
-    print(f"Meta            : {out_meta_path}")
-    print(f"Best val_loss    : {best_val:.4f}")
-    print(f"Best model       : {best_path}")
-    print(f"Latest (best)    : {latest_path}")
+    print(f"Model (last epoch): {outPath}")
+    print(f"Meta            : {outMetaPath}")
+    print(f"Best val_loss    : {bestVal:.4f}")
+    print(f"Best model       : {bestPath}")
+    print(f"Latest (best)    : {latestPath}")
 
 
 if __name__ == "__main__":

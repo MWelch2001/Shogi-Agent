@@ -93,7 +93,7 @@ class T3Agent(MCTSAgentBase):
         if board.is_game_over():
             result = 1 if board.turn != rootTurn else 0
         else:
-            result = self.Evaluate(board, rootTurn)
+            result = self.Evaluate(board, board.turn)
         for _ in movesMade:
             board.pop()
         return result
@@ -135,7 +135,7 @@ class T3Agent(MCTSAgentBase):
             if board.is_fourfold_repetition():
                 result = 0.3
             else:
-                result = self.Rollout(board, rootTurn, rolloutDepth=currentRolloutDepth)
+                result = self.Rollout(board, board.turn, rolloutDepth=currentRolloutDepth)
 
             # Backprop
             node.Backpropagate(result, rootTurn, rootTurn)
