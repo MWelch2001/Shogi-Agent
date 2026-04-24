@@ -15,6 +15,7 @@ from __future__ import annotations
 
 import math
 from pathlib import Path
+from platform import node
 
 import shogi
 import torch
@@ -326,7 +327,7 @@ class T4Agent(MCTSAgentBase):
                 result = alpha * vRoot + (1.0 - alpha) * mat01
 
             # Backprop
-            node.Backpropagate(result, rootTurn, board.turn)
+            node.Backpropagate(result, rootTurn, rootTurn)
 
             # Undo moves back to root
             for _ in range(depth):

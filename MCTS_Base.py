@@ -8,6 +8,10 @@ methods will throw a TypeError at instantiation.
 """
 _BP_DEBUG = {"n": 0}
 
+from platform import node
+from unittest import result
+from unittest import result
+
 import shogi
 import random
 import math
@@ -61,8 +65,7 @@ class MCTSNode:
             _BP_DEBUG["n"] += 1
 
         if self.parent:
-            nextTurn = shogi.WHITE if currentTurn == shogi.BLACK else shogi.BLACK
-            self.parent.Backpropagate(result, rootTurn, nextTurn)
+            self.parent.Backpropagate(result, rootTurn, currentTurn)
 
     def IsFullyExpanded(self):
         return len(self.untriedMoves) == 0
@@ -157,8 +160,8 @@ class MCTSAgentBase(ABC):
             else:
                 result = self.Rollout(board, rootTurn)
 
-            # Backprop
-            node.Backpropagate(result, rootTurn, board.turn)
+            # Backpropagation
+            node.Backpropagate(result, rootTurn, rootTurn)
 
             # Undo all moves back to root
             for _ in range(depth):
